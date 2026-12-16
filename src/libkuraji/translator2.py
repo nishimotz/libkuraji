@@ -1069,6 +1069,14 @@ def should_separate(prev2_mo, prev_mo, mo, next_mo, nabcc=False, logwrite=_logwr
 	if prev_mo.hinshi1 == "連体詞" and mo.hinshi3 == "助動詞語幹":
 		return False
 
+	# 助動詞「ようだ」「そうだ（伝聞）」の語幹は用言・助動詞に続ける
+	# できる,できる,動詞,自立,*,*,一段,基本形,できる,デキル,デキル,2/3,デキル,0
+	# よう,よう,名詞,非自立,助動詞語幹,*,*,*,よう,ヨウ,ヨー,1/2,ヨー,0
+	# 例: できるように デキルヨーニ、遅れないように オクレナイヨーニ、
+	#     降るそうだ フルソーダ
+	if prev_mo.hinshi1 in ("動詞", "助動詞", "形容詞") and mo.hinshi3 == "助動詞語幹":
+		return False
+
 	# 数%
 	if prev_mo.hyouki == "数" and prev_mo.yomi == "スー" and mo.hyouki == "％":
 		return False
