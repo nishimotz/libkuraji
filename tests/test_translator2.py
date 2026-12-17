@@ -210,3 +210,44 @@ def test_u00b7_middle_dot_braille():
             assert res_b7 == res_fb
             assert pat_b7 == pat_fb
             assert inpos_b7 == inpos_fb
+
+
+def test_morphs_to_string_empty_output_advances_inpos():
+    """Empty-output morphemes must advance the input position offset in morphs_to_string()."""
+
+    def _m(hyouki, output):
+        mo = translator2.MecabMorph()
+        mo.hyouki = hyouki
+        mo.output = output
+        return mo
+
+    # Leading empty-output morpheme: "😀あいう"
+    out, inpos2 = translator2.morphs_to_string([_m("😀", ""), _m("あいう", "アイウ")], "😀あいう", _LOG)
+    assert out == "アイウ"
+    assert inpos2 == [1, 2, 3]
+    inPos, outPos = translator2.mergePositionMap([0, 1, 2], inpos2, 3, 4)
+    assert inPos == [1, 2, 3]
+    assert outPos == [0, 0, 1, 2]
+
+    # Middle empty-output morpheme: "あ😀い"
+    out, inpos2 = translator2.morphs_to_string([_m("あ", "ア"), _m("😀", ""), _m("い", "イ")], "あ😀い", _LOG)
+    assert out == "アイ"
+    assert inpos2 == [0, 2]
+    inPos, outPos = translator2.mergePositionMap([0, 1], inpos2, 2, 3)
+    assert inPos == [0, 2]
+    assert outPos == [0, 0, 1]
+
+    # Multi-character empty-output morpheme: "😀😀あ"
+    out, inpos2 = translator2.morphs_to_string([_m("😀😀", ""), _m("あ", "ア")], "😀😀あ", _LOG)
+    assert out == "ア"
+    assert inpos2 == [2]
+
+    # Trailing empty-output morpheme: "あい😀"
+    out, inpos2 = translator2.morphs_to_string([_m("あい", "アイ"), _m("😀", "")], "あい😀", _LOG)
+    assert out == "アイ"
+    assert inpos2 == [0, 1]
+
+    # All-empty-output input: "😀"
+    out, inpos2 = translator2.morphs_to_string([_m("😀", "")], "😀", _LOG)
+    assert out == ""
+    assert inpos2 == []
