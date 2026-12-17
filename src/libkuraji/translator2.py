@@ -1217,17 +1217,28 @@ def should_separate(prev2_mo, prev_mo, mo, next_mo, nabcc=False, logwrite=_logwr
 	# 若く,し,て
 	# 私,を,し,て
 	# 「して」が文語的表現の助詞である場合は前に続けて書く
+	# 動詞「する」は区切る: 大切にして タイセツニ シテ、明るくして アカルク シテ、
+	#     賢くしなさい カシコク シナサイ
 	if mo.hyouki == "し" and mo.kihon == "する":
 		if prev_mo.hyouki == "ず" and prev_mo.hinshi1 == "助動詞":
-			return False
-		if prev_mo.hinshi1 == "形容詞" and prev_mo.type2 == "連用テ接続":
 			return False
 		if prev_mo.hinshi2 == "接続助詞":
 			return False
 		if prev_mo.type1 == "文語・ベシ":
 			return False
 		if next_mo and next_mo.hyouki == "て":
-			if prev_mo.hyouki == "に" and prev_mo.hinshi1 == "助詞":
+			if (
+				prev_mo.hinshi1 == "形容詞"
+				and prev_mo.type2 == "連用テ接続"
+				and prev_mo.kihon in ("若い", "わかい", "幼い", "清い")
+			):
+				return False
+			if (
+				prev2_mo
+				and prev2_mo.hyouki in ("不幸", "今", "ながら", "往々")
+				and prev_mo.hyouki == "に"
+				and prev_mo.hinshi1 == "助詞"
+			):
 				return False
 			if prev2_mo and prev2_mo.hyouki == "私" and prev_mo.hyouki == "を":
 				return False
