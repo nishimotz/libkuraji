@@ -699,7 +699,8 @@ def should_separate(prev2_mo, prev_mo, mo, next_mo, nabcc=False, logwrite=_logwr
 	#     合わなかったみたいで アワナカッタミタイデ
 	# 助詞の後（海がみたい）は動詞「見たい」なので区切ったままにする。
 	# アルファベット・外国語引用符・ピリオドの後（ＳＦみたいな SF ミタイナ）は
-	# 上の助詞・助動詞と同じく区切る。
+	# 上の助詞・助動詞と同じく区切る。NABCC では空白を含む英語
+	# （New Yorkみたいな New York ミタイナ）も区切る。
 	# 名詞の後で区切る規則（危機、者、一番、一時など）より前に置くこと。
 	# 後ろに回すと 危機みたいだ が キキ ミタイダ になる。
 	if (
@@ -708,6 +709,7 @@ def should_separate(prev2_mo, prev_mo, mo, next_mo, nabcc=False, logwrite=_logwr
 		and mo.hinshi3 == "形容動詞語幹"
 		and prev_mo.hinshi1 in ("名詞", "動詞", "助動詞", "形容詞")
 		and not is_prev_mo_nhyouki_alpha_or_single
+		and not (nabcc and prev_mo.hinshi2 == "アルファベット")
 		and not prev_mo.output.endswith("⠴")
 		and not prev_mo.nhyouki.endswith(".")
 	):
