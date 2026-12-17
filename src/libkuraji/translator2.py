@@ -808,7 +808,14 @@ def should_separate(prev2_mo, prev_mo, mo, next_mo, nabcc=False, logwrite=_logwr
 		return True
 
 	# 障害,者/協会
-	if prev2_mo and prev2_mo.hinshi1 == "名詞" and prev_mo.hyouki == "者" and mo.hinshi1 == "名詞":
+	# 接尾語は前に続ける: 科学者たち カガクシャタチ、高齢者層 コーレイシャソー
+	if (
+		prev2_mo
+		and prev2_mo.hinshi1 == "名詞"
+		and prev_mo.hyouki == "者"
+		and mo.hinshi1 == "名詞"
+		and mo.hinshi2 != "接尾"
+	):
 		return True
 
 	# 世界/初
@@ -847,7 +854,8 @@ def should_separate(prev2_mo, prev_mo, mo, next_mo, nabcc=False, logwrite=_logwr
 		return True
 
 	# 一時/雨
-	if prev_mo.hyouki == "一時" and mo.hinshi1 == "名詞":
+	# 接尾語は前に続ける: 一時的 イチジテキ
+	if prev_mo.hyouki == "一時" and mo.hinshi1 == "名詞" and mo.hinshi2 != "接尾":
 		return True
 
 	# とは/言う/ものの
@@ -1164,7 +1172,9 @@ def should_separate(prev2_mo, prev_mo, mo, next_mo, nabcc=False, logwrite=_logwr
 		return False
 
 	# 労,せ,ず
-	if prev_mo.hinshi1 == "名詞" and mo.hyouki == "せ" and mo.kihon == "する":
+	# 1字の漢語＋「する」は1語の動詞なので続ける。
+	# 2字以上の漢語は区切る: 変更せず ヘンコー セズ
+	if prev_mo.hinshi1 == "名詞" and len(prev_mo.hyouki) == 1 and mo.hyouki == "せ" and mo.kihon == "する":
 		return False
 
 	# いいんですけど
@@ -1184,7 +1194,8 @@ def should_separate(prev2_mo, prev_mo, mo, next_mo, nabcc=False, logwrite=_logwr
 		return False
 
 	# 利かぬ気, 利かん気
-	if prev_mo.hinshi1 == "助動詞" and mo.hyouki == "気":
+	# ような気がする ヨーナ キガ スル は区切る
+	if prev_mo.hinshi1 == "助動詞" and prev_mo.hyouki in ("ぬ", "ん") and mo.hyouki == "気":
 		return False
 
 	# 器量よし
@@ -1196,7 +1207,8 @@ def should_separate(prev2_mo, prev_mo, mo, next_mo, nabcc=False, logwrite=_logwr
 		return False
 
 	# 鍛冶,職人 カジショクニン
-	if len(prev_mo.output) <= 2 and mo.hyouki == "職人":
+	# 助詞・助動詞の後は区切る: 伝統の職人 デントーノ ショクニン
+	if prev_mo.hinshi1 == "名詞" and len(prev_mo.output) <= 2 and mo.hyouki == "職人":
 		return False
 
 	# 金の減り.加減 カネノ ヘリカゲン
@@ -1215,7 +1227,10 @@ def should_separate(prev2_mo, prev_mo, mo, next_mo, nabcc=False, logwrite=_logwr
 		return False
 
 	# 面白おかしい (点訳のてびき第3版 第3章 その2 10. 複合形容詞は続ける)
-	if prev_mo.hinshi1 == "形容詞" and mo.hinshi1 == "形容詞":
+	# 面白,形容詞,自立,*,*,形容詞・アウオ段,ガル接続,面白い,オモシロ,オモシロ,4/4,C1
+	# 語幹（ガル接続）の後だけ続ける。連用形や終止形の後は別の語なので区切る:
+	# すごく面白い スゴク オモシロイ、儚い美しさ ハカナイ ウツクシサ
+	if prev_mo.hinshi1 == "形容詞" and prev_mo.type2 == "ガル接続" and mo.hinshi1 == "形容詞":
 		return False
 
 	if mo.hinshi1 == "形容詞" and mo.kihon in ("ない", "無い", "悪い"):
@@ -1228,17 +1243,28 @@ def should_separate(prev2_mo, prev_mo, mo, next_mo, nabcc=False, logwrite=_logwr
 	# 若く,し,て
 	# 私,を,し,て
 	# 「して」が文語的表現の助詞である場合は前に続けて書く
+	# 動詞「する」は区切る: 大切にして タイセツニ シテ、明るくして アカルク シテ、
+	#     賢くしなさい カシコク シナサイ
 	if mo.hyouki == "し" and mo.kihon == "する":
 		if prev_mo.hyouki == "ず" and prev_mo.hinshi1 == "助動詞":
-			return False
-		if prev_mo.hinshi1 == "形容詞" and prev_mo.type2 == "連用テ接続":
 			return False
 		if prev_mo.hinshi2 == "接続助詞":
 			return False
 		if prev_mo.type1 == "文語・ベシ":
 			return False
 		if next_mo and next_mo.hyouki == "て":
-			if prev_mo.hyouki == "に" and prev_mo.hinshi1 == "助詞":
+			if (
+				prev_mo.hinshi1 == "形容詞"
+				and prev_mo.type2 == "連用テ接続"
+				and prev_mo.kihon in ("若い", "わかい", "幼い", "清い")
+			):
+				return False
+			if (
+				prev2_mo
+				and prev2_mo.hyouki in ("不幸", "今", "ながら", "往々")
+				and prev_mo.hyouki == "に"
+				and prev_mo.hinshi1 == "助詞"
+			):
 				return False
 			if prev2_mo and prev2_mo.hyouki == "私" and prev_mo.hyouki == "を":
 				return False
@@ -1273,6 +1299,10 @@ def should_separate(prev2_mo, prev_mo, mo, next_mo, nabcc=False, logwrite=_logwr
 			if prev_mo.hyouki not in ("右", "花"):
 				return True
 		if len(prev_mo.yomi) <= 2 and len(mo.yomi) >= 3:
+			# 接尾語は前の語に続いて1語になるので、短い語とは見なさない:
+			# 6点点字 6テン テンジ、論理的思考 ロンリテキ シコー
+			if prev_mo.hinshi2 == "接尾":
+				return True
 			return False
 		if len(prev_mo.yomi) >= 3 and len(mo.yomi) <= 2:
 			return False
