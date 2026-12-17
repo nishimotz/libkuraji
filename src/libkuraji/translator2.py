@@ -1077,6 +1077,25 @@ def should_separate(prev2_mo, prev_mo, mo, next_mo, nabcc=False, logwrite=_logwr
 	if prev_mo.hinshi1 in ("動詞", "助動詞", "形容詞") and mo.hinshi3 == "助動詞語幹":
 		return False
 
+	# 助動詞「みたいだ」は前に続ける
+	# 学生,学生,名詞,一般,*,*,*,*,学生,ガクセイ,ガクセイ,0/4,ガクセイ,0
+	# みたい,みたい,名詞,非自立,形容動詞語幹,*,*,*,みたい,ミタイ,ミタイ,1/3,ミタイ,0
+	# 例: 学生みたいだ ガクセイミタイダ、行くみたいだ イクミタイダ、
+	#     合わなかったみたいで アワナカッタミタイデ
+	# 助詞の後（海がみたい）は動詞「見たい」なので区切ったままにする。
+	# アルファベット・外国語引用符・ピリオドの後（ＳＦみたいな SF ミタイナ）は
+	# 助詞・助動詞と同じく区切る。
+	if (
+		mo.hyouki == "みたい"
+		and mo.hinshi2 == "非自立"
+		and mo.hinshi3 == "形容動詞語幹"
+		and prev_mo.hinshi1 in ("名詞", "動詞", "助動詞", "形容詞")
+		and not is_prev_mo_nhyouki_alpha_or_single
+		and not prev_mo.output.endswith("⠴")
+		and not prev_mo.nhyouki.endswith(".")
+	):
+		return False
+
 	# 数%
 	if prev_mo.hyouki == "数" and prev_mo.yomi == "スー" and mo.hyouki == "％":
 		return False
