@@ -619,6 +619,11 @@ def fix_japanese_date_morphs(li):
 	return new_li
 
 
+# 複合名詞の中でも区切る2拍の同音異義語（キキ・キジ・ギム）
+# 危機/意識 石油/危機 記紀/歌謡 守秘/義務
+_HOMOPHONE_2MORA_HYOUKI = frozenset({"危機", "機器", "記紀", "記事", "義務"})
+
+
 def should_separate(prev2_mo, prev_mo, mo, next_mo, nabcc=False, logwrite=_logwrite):
 	################################
 	# True
@@ -938,10 +943,12 @@ def should_separate(prev2_mo, prev_mo, mo, next_mo, nabcc=False, logwrite=_logwr
 	# 危機/意識 石油/危機 記紀/歌謡 守秘/義務
 	# 複合名詞の中では区切るが、助詞・助動詞・接尾語・記号は前に続ける
 	# 危機を キキヲ、危機的 キキテキ、機器間 キキカン、義務化 ギムカ、「記事」 「キジ」
-	if prev_mo.hyouki in ("危機", "機器", "記紀", "記事", "義務"):
+	# 後の「複合名詞内部の2拍以下は切らない」より前に置くこと。
+	# 後ろに回すと 危機意識 が キキイシキ、石油危機 が セキユキキ になる。
+	if prev_mo.hyouki in _HOMOPHONE_2MORA_HYOUKI:
 		if mo.hinshi1 == "名詞" and mo.hinshi2 != "接尾":
 			return True
-	if mo.hyouki in ("危機", "機器", "記紀", "記事", "義務"):
+	if mo.hyouki in _HOMOPHONE_2MORA_HYOUKI:
 		if prev_mo.hinshi1 != "記号":
 			return True
 
@@ -1233,6 +1240,7 @@ def should_separate(prev2_mo, prev_mo, mo, next_mo, nabcc=False, logwrite=_logwr
 		return True
 
 	# 複合名詞内部の2拍以下は切らない
+	# （_HOMOPHONE_2MORA_HYOUKI の語は、これより前のルールで区切る）
 	if (
 		prev_mo.hinshi1 == "名詞"
 		and prev_mo.hinshi2 not in ("数", "アルファベット")
