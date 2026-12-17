@@ -1272,6 +1272,10 @@ def should_separate(prev2_mo, prev_mo, mo, next_mo, nabcc=False, logwrite=_logwr
 			if prev_mo.hyouki not in ("右", "花"):
 				return True
 		if len(prev_mo.yomi) <= 2 and len(mo.yomi) >= 3:
+			# 接尾語は前の語に続いて1語になるので、短い語とは見なさない:
+			# 6点点字 6テン テンジ、論理的思考 ロンリテキ シコー
+			if prev_mo.hinshi2 == "接尾":
+				return True
 			return False
 		if len(prev_mo.yomi) >= 3 and len(mo.yomi) <= 2:
 			return False
