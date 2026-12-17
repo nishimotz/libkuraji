@@ -186,3 +186,27 @@ def test_unknown_hiragana_choon(text, expected_input, expected_braille, expected
         assert result == expected_input
         assert pat == expected_braille
         assert inpos == expected_inpos
+
+
+def test_u00b7_middle_dot_normalization():
+    """Normalize U+00B7 MIDDLE DOT to U+30FB (・) for both MeCab and non-MeCab paths (nvdajp#796)."""
+    from libkuraji.unicodeutil import nfkc_normalize_with_map, unicode_normalize
+
+    assert unicode_normalize("·") == "・"
+    assert unicode_normalize("A·B") == "A・B"
+    assert nfkc_normalize_with_map("·") == ("・", [0])
+    assert nfkc_normalize_with_map("A·B") == ("A・B", [0, 1, 2])
+    assert nfkc_normalize_with_map("東京·大阪") == ("東京・大阪", [0, 1, 2, 3, 4])
+    assert nfkc_normalize_with_map("1·2") == ("1・2", [0, 1, 2])
+
+
+def test_u00b7_middle_dot_braille():
+    """U+00B7 MIDDLE DOT translates identically to U+30FB (・) in normal and computer braille (nvdajp#796)."""
+    for sample in ("二・二六事件", "Ｐ・Ｔ・Ａ", "松・杉・檜は、針葉樹です。"):
+        sample_b7 = sample.replace("・", "\u00b7")
+        for nabcc in (False, True):
+            res_b7, pat_b7, inpos_b7, _ = translator2.translateWithInPos2(sample_b7, logwrite=_LOG, nabcc=nabcc)
+            res_fb, pat_fb, inpos_fb, _ = translator2.translateWithInPos2(sample, logwrite=_LOG, nabcc=nabcc)
+            assert res_b7 == res_fb
+            assert pat_b7 == pat_fb
+            assert inpos_b7 == inpos_fb
