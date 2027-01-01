@@ -83,3 +83,34 @@ def test_readmejp_symbols():
     assert cells == "⠡"
     assert inpos == [0]
 
+
+@pytest.mark.parametrize(
+    ("text", "expected", "expected_inpos"),
+    [
+        ("âîûêô", "⠰⠈⠁⠈⠊⠈⠥⠈⠑⠈⠕", [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4]),
+        ("ÂÎÛÊÔ", "⠰⠠⠠⠈⠁⠈⠊⠈⠥⠈⠑⠈⠕", [0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4]),
+        ("āīūēō", "⠰⠈⠁⠈⠊⠈⠥⠈⠑⠈⠕", [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4]),
+        ("ĀĪŪĒŌ", "⠰⠠⠠⠈⠁⠈⠊⠈⠥⠈⠑⠈⠕", [0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4]),
+        ("Tôkyô", "⠰⠠⠞⠈⠕⠅⠽⠈⠕", [0, 0, 0, 1, 1, 2, 3, 4, 4]),
+        ("Tōkyō", "⠰⠠⠞⠈⠕⠅⠽⠈⠕", [0, 0, 0, 1, 1, 2, 3, 4, 4]),
+        ("Ōsaka", "⠰⠠⠈⠕⠎⠁⠅⠁", [0, 0, 0, 0, 1, 2, 3, 4]),
+        ("TŌKYŌ", "⠰⠠⠠⠞⠈⠕⠅⠽⠈⠕", [0, 0, 0, 0, 1, 1, 2, 3, 4, 4]),
+        ("Tōkyōノ", "⠰⠠⠞⠈⠕⠅⠽⠈⠕⠤⠎", [0, 0, 0, 1, 1, 2, 3, 4, 4, 4, 5]),
+    ],
+)
+def test_romaji_long_vowels(text, expected, expected_inpos):
+    """Kunrei circumflex and Hepburn macron vowels use dot 4 before the base vowel (nvdajp#806)."""
+    cells, inpos = translate_with_pos(text, nabcc=False)
+    assert cells == expected
+    assert inpos == expected_inpos
+
+
+def test_romaji_long_vowels_nabcc():
+    """In NABCC mode, romaji long vowels emit dot 4 + base (dot 7 for uppercase) without foreign sign."""
+    cells, inpos = translate_with_pos("Tōkyō", nabcc=True)
+    assert cells == "⡞⠈⠕⠅⠽⠈⠕"
+    assert inpos == [0, 1, 1, 2, 3, 4, 4]
+    cells, inpos = translate_with_pos("Ōsaka", nabcc=True)
+    assert cells == "⠈⡕⠎⠁⠅⠁"
+    assert inpos == [0, 0, 1, 2, 3, 4]
+
