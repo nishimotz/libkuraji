@@ -251,3 +251,67 @@ def test_morphs_to_string_empty_output_advances_inpos():
     out, inpos2 = translator2.morphs_to_string([_m("😀", "")], "😀", _LOG)
     assert out == ""
     assert inpos2 == []
+
+
+def test_romaji_long_vowels_end_to_end():
+    """Preserve Kunrei circumflex & Hepburn macron words through translator2 (nvdajp#806)."""
+    from libkuraji.unicodeutil import nfkc_normalize_with_map, unicode_normalize
+
+    # Existing tid=36480 behavior for non-long-vowel Latin-1 accents is preserved
+    assert unicode_normalize("Pokémon GO") == "Pokemon GO"
+    assert unicode_normalize("café") == "cafe"
+    assert unicode_normalize("caffè") == "caffe"
+    assert unicode_normalize("Café") == "Cafe"
+
+    # Romaji long vowels (NFC and NFD) are preserved
+    assert unicode_normalize("Tôkyô") == "Tôkyô"
+    assert unicode_normalize("Tōkyō") == "Tōkyō"
+    assert unicode_normalize("To\u0302kyo\u0302") == "Tôkyô"
+    assert unicode_normalize("To\u0304kyo\u0304") == "Tōkyō"
+    assert nfkc_normalize_with_map("To\u0304kyo\u0304") == ("Tōkyō", [0, 1, 3, 4, 5])
+
+    class _InlineAnalyzer:
+        def __init__(self, mapping):
+            self._mapping = mapping
+
+        def is_ready(self):
+            return True
+
+        def analyze(self, text, logwrite=None):
+            return self._mapping[text]
+
+    mapping = {
+        "Tôkyô": ["Tôkyô,名詞,一般,*,*,*,*,*"],
+        "Tōkyō": ["Tōkyō,名詞,一般,*,*,*,*,*"],
+        "Ōsaka": ["Ōsaka,名詞,一般,*,*,*,*,*"],
+        "私はTōkyōに住む": [
+            "私,名詞,代名詞,一般,*,*,*,私,ワタシ,ワタシ,0/3",
+            "は,助詞,係助詞,*,*,*,*,は,ハ,ワ,0/1",
+            "Tōkyō,名詞,一般,*,*,*,*,*",
+            "に,助詞,格助詞,一般,*,*,*,に,ニ,ニ,0/1",
+            "住む,動詞,自立,*,*,五段・マ行,基本形,住む,スム,スム,1/2",
+        ],
+        "Tōkyō Station": [
+            "Tōkyō,名詞,一般,*,*,*,*,*",
+            " ,記号,空白,*,*,*,*,*, , ,*/*",
+            "Station,名詞,一般,*,*,*,*,*",
+        ],
+    }
+
+    try:
+        translator2.initialize(analyzer=_InlineAnalyzer(mapping), logwrite=_LOG)
+        for text, expected_input, expected_braille in [
+            ("Tôkyô", "Tôkyô", "⠰⠠⠞⠈⠕⠅⠽⠈⠕"),
+            ("Tōkyō", "Tōkyō", "⠰⠠⠞⠈⠕⠅⠽⠈⠕"),
+            ("To\u0302kyo\u0302", "Tôkyô", "⠰⠠⠞⠈⠕⠅⠽⠈⠕"),
+            ("To\u0304kyo\u0304", "Tōkyō", "⠰⠠⠞⠈⠕⠅⠽⠈⠕"),
+            ("Ōsaka", "Ōsaka", "⠰⠠⠈⠕⠎⠁⠅⠁"),
+            ("私はTōkyōに住む", "ワタシワ Tōkyō ニ スム", "⠄⠕⠳⠄ ⠰⠠⠞⠈⠕⠅⠽⠈⠕ ⠇ ⠹⠽"),
+            ("Tōkyō Station", "⠦Tōkyō Station⠴", "⠦⠠⠞⠈⠕⠅⠽⠈⠕ ⠠⠎⠞⠁⠞⠊⠕⠝⠴"),
+        ]:
+            result, pat, inpos, _ = translator2.translateWithInPos2(text, logwrite=_LOG, nabcc=False)
+            assert result == expected_input
+            assert pat == expected_braille
+            assert len(inpos) == len(pat)
+    finally:
+        translator2.initialize(analyzer=ReplayAnalyzer(_FIXTURE), logwrite=_LOG)
